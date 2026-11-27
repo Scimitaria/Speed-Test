@@ -45,7 +45,9 @@ benchmark APL apl --noSV -f builtin/sort.apl
 rm .apl.history > /dev/null 2>&1
 
 fPrint AppleScript
-benchmark AppleScript osascript builtin/sort.applescript
+osacompile -o sort.scpt builtin/sort.applescript
+benchmark AppleScript osascript sort.scpt
+rm sort.scpt
 
 fPrint Awk
 benchmark Awk awk -f builtin/sort.awk
@@ -64,7 +66,9 @@ benchmark "C++" ./sort
 rm sort
 
 fPrint "C#"
-benchmark "C#" dotnet run -c Release builtin/sort.cs
+dotnet publish builtin/sort.cs -c Release -p:PublishSingleFile=true -p:TieredPGO=true -p:PublishReadyToRun=true -p:PublishAot=true > /dev/null 2>&1
+benchmark "C#" ./builtin/artifacts/sort/sort
+rm -rf ./builtin/artifacts
 
 fPrint "COBOL"
 cobc -O3 -x builtin/sort.cobol
@@ -72,7 +76,9 @@ benchmark COBOL ./sort
 rm sort
 
 fPrint Dart
-benchmark Dart dart run builtin/sort.dart
+dart compile exe builtin/sort.dart -o sort > /dev/null 2>&1
+benchmark Dart ./sort
+rm sort
 
 fPrint Forth
 benchmark Forth gforth builtin/sort.fth -e sort
@@ -143,7 +149,8 @@ benchmark Rust ./sort
 rm sort
 
 fPrint Scala
-benchmark Scala scala -opt:local builtin/sort.scala
+scala-cli compile builtin/sort.scala --native-mode release-full > /dev/null 2>&1
+benchmark Scala scala-cli run builtin/ --main-class main > /dev/null 2>&1
 rm -rf builtin/.bsp builtin/.scala-build
 
 fPrint SQL
@@ -152,7 +159,9 @@ if [[ -f "builtin/.env" ]]; then
 fi
 
 fPrint Swift
-benchmark Swift swift builtin/sort.swift
+swiftc -O builtin/sort.swift -o sort
+benchmark Swift ./sort
+rm sort
 
 fPrint TypeScript
 benchmark TypeScript node "builtin/sort.ts "
@@ -162,17 +171,22 @@ benchmark VimScript vim -e -s -S builtin/sort.vim -c 'q!'
 
 fPrint "Visual Basic"
 if [[ -f "builtin/sort.vbproj" ]]; then
-    benchmark "Visual Basic" dotnet run -c Release --project=builtin
-    rm -rf builtin/bin builtin/obj
+    dotnet publish builtin/sort.vbproj -c Release -p:PublishSingleFile=true -p:TieredPGO=true -p:PublishReadyToRun=true -p:PublishAot=true > /dev/null 2>&1
+    benchmark "Visual Basic" ./sort
+    rm sort
+    rm -rf builtin/bin builtin/obj sort.dSYM
 fi
 
 fPrint Zig
-benchmark Zig zig run -O ReleaseFast builtin/sort.zig
+zig build-exe builtin/sort.zig -O ReleaseFast
+benchmark Zig ./sort
+rm sort
 
 fPrint Zsh
 benchmark Zsh ./builtin/sort.zsh
 
 fPrint ""
+
 #print all values
 #echo "$results" | jq -r 'to_entries[] | "\(.key): \(.value)"'
 
