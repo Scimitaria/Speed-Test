@@ -1,0 +1,110 @@
+include ffl/car.fs
+
+0 car-new value arr
+
+23 arr car-push
+69 arr car-push
+72 arr car-push
+41 arr car-push
+55 arr car-push
+6  arr car-push
+57 arr car-push
+3  arr car-push
+65 arr car-push
+37 arr car-push
+4  arr car-push
+48 arr car-push
+74 arr car-push
+27 arr car-push
+18 arr car-push
+9  arr car-push
+51 arr car-push
+76 arr car-push
+66 arr car-push
+100 arr car-push
+33 arr car-push
+87 arr car-push
+68 arr car-push
+42 arr car-push
+10 arr car-push
+35 arr car-push
+34 arr car-push
+8 arr car-push
+12 arr car-push
+31 arr car-push
+88 arr car-push
+52 arr car-push
+98 arr car-push
+99 arr car-push
+90 arr car-push
+5  arr car-push
+73 arr car-push
+21 arr car-push
+89 arr car-push
+81 arr car-push
+36 arr car-push
+2  arr car-push
+1  arr car-push
+47 arr car-push
+54 arr car-push
+24 arr car-push
+59 arr car-push
+30 arr car-push
+16 arr car-push
+13 arr car-push
+70 arr car-push
+19 arr car-push
+67 arr car-push
+94 arr car-push
+60 arr car-push
+43 arr car-push
+45 arr car-push
+25 arr car-push
+95 arr car-push
+26 arr car-push
+44 arr car-push
+49 arr car-push
+46 arr car-push
+96 arr car-push
+56 arr car-push
+7  arr car-push
+93 arr car-push
+20 arr car-push
+82 arr car-push
+97 arr car-push
+62 arr car-push
+39 arr car-push
+78 arr car-push
+86 arr car-push
+71 arr car-push
+58 arr car-push
+63 arr car-push
+14 arr car-push
+28 arr car-push
+29 arr car-push
+64 arr car-push
+79 arr car-push
+32 arr car-push
+77 arr car-push
+50 arr car-push
+75 arr car-push
+91 arr car-push
+22 arr car-push
+61 arr car-push
+53 arr car-push
+15 arr car-push
+83 arr car-push
+85 arr car-push
+84 arr car-push
+80 arr car-push
+11 arr car-push
+17 arr car-push
+92 arr car-push
+38 arr car-push
+40 arr car-push
+
+arr car-sort
+
+arr car-free
+
+BYE ;

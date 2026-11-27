@@ -28,7 +28,7 @@ benchmark(){
         elapsed=$(( end - start ))
         total=$(( total + elapsed ))
     done
-    printf -v t "%.2f" $(( total / $epochs * 1000 )) #nanoseconds, 2 decimal places
+    printf -v t "%.3f" $(( total / $epochs * 1000 )) #nanoseconds, 2 decimal places
     results=$(echo "$results" | jq --arg t "$t" --arg lang "$lang" '.[$lang] = ($t | tonumber)')
 }
 
@@ -73,6 +73,9 @@ rm sort
 
 fPrint Dart
 benchmark Dart dart run builtin/sort.dart
+
+fPrint Forth
+benchmark Forth gforth builtin/sort.fth -e sort
 
 fPrint Fortran
 gfortran \
@@ -169,10 +172,11 @@ benchmark Zig zig run -O ReleaseFast builtin/sort.zig
 fPrint Zsh
 benchmark Zsh ./builtin/sort.zsh
 
+fPrint ""
 #print all values
 #echo "$results" | jq -r 'to_entries[] | "\(.key): \(.value)"'
 
 #print all values, fastest to slowest
-echo "$results" | jq -r 'to_entries | sort_by(.value)[] | "\(.key): \(.value)"'
+echo "$results" | jq -r 'to_entries | sort_by(.value, .key)[] | "\(.key): \(.value)"'
 
 #builtin, verbose
