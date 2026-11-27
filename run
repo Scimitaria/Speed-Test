@@ -1,7 +1,9 @@
 #!/bin/zsh
+zmodload zsh/datetime
+set -euo pipefail
 
 #set time output to seconds
-TIMEFMT='%*E'
+#TIMEFMT='%*E'
 
 #create JSON object to hold results
 results='{}'
@@ -9,59 +11,70 @@ results='{}'
 minTime=999999
 fastest=Plankalkul
 
-#Actionscript 3
+fPrint(){ printf '\r\033[K%s' "$1"; }
+
+benchmark(){
+    local lang="$1"
+    shift #drops first arg
+
+    local epochs=10
+    local total=0
+    local start end elapsed t
+
+    for _ in {1..$epochs}; do 
+        start=$EPOCHREALTIME
+        "$@" >/dev/null 2>&1
+        end=$EPOCHREALTIME
+        elapsed=$(( end - start ))
+        total=$(( total + elapsed ))
+    done
+    printf -v t "%.2f" $(( total / $epochs * 1000 )) #nanoseconds, 2 decimal places
+    results=$(echo "$results" | jq --arg t "$t" --arg lang "$lang" '.[$lang] = ($t | tonumber)')
+}
+
+fPrint "ActionScript 3"
 if [[ -f "builtin/application.xml" ]]; then
     amxmlc -optimize=true builtin/sort.as > /dev/null 2>&1
-    t=$( { time (adl builtin/application.xml > /dev/null 2>&1;) } 2>&1 )
-    results=$(echo "$results" | jq --arg t "$t" '."ActionScript 3" = $t')
+    benchmark "ActionScript 3" adl builtin/application.xml
     rm -rf builtin/bin
     rm builtin/*.swf
 fi
 
-#APL
-t=$( { time (apl -O3 -f builtin/sort.apl > /dev/null 2>&1;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.APL = $t')
+fPrint APL
+benchmark APL apl --noSV -f builtin/sort.apl
 rm .apl.history > /dev/null 2>&1
 
-#Applescript
-t=$( { time (osascript builtin/sort.applescript > /dev/null;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.AppleScript = $t')
+fPrint AppleScript
+benchmark AppleScript osascript builtin/sort.applescript
 
-#Awk
-t=$( { time (awk -f builtin/sort.awk;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Awk = $t')
+fPrint Awk
+benchmark Awk awk -f builtin/sort.awk
 
-#Bash
-t=$( { time (./builtin/sort.bash;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Bash = $t')
+fPrint Bash
+benchmark Bash ./builtin/sort.bash
 
-#C
+fPrint C
 gcc -O2 -DNDEBUG -flto builtin/sort.c -o sort
-t=$( { time (./sort;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.C = $t')
+benchmark C ./sort
 rm sort
 
-#C++
+fPrint "C++"
 g++ -O2 -DNDEBUG -flto builtin/sort.cpp -o sort
-t=$( { time (./sort;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '."C++" = $t')
+benchmark "C++" ./sort
 rm sort
 
-#C#
-t=$( { time (dotnet run -c Release builtin/sort.cs > /dev/null 2>&1;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '."C#" = $t')
+fPrint "C#"
+benchmark "C#" dotnet run -c Release builtin/sort.cs
 
-#COBOL
+fPrint "COBOL"
 cobc -O3 -x builtin/sort.cobol
-t=$( { time (./sort;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.COBOL = $t')
+benchmark COBOL ./sort
 rm sort
 
-#Dart
-t=$( { time (dart run builtin/sort.dart;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Dart = $t')
+fPrint Dart
+benchmark Dart dart run builtin/sort.dart
 
-#Fortran
+fPrint Fortran
 gfortran \
   -I/usr/local/include/fortran_stdlib/GNU-16.2.0 \
   builtin/sort.f90 \
@@ -72,111 +85,89 @@ gfortran \
   -lfortran_stdlib_core \
   -O3 -fopenmp \
   -o sort
-t=$( { time (./sort;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Fortran = $t')
+benchmark Fortran ./sort
 rm sort
 
-#Haskell
+fPrint Haskell
 ghc -O2 builtin/sort.hs > /dev/null 2>&1
-t=$( { time (./builtin/sort;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Haskell = $t')
+benchmark Haskell ./builtin/sort
 rm builtin/*.hi builtin/*.o builtin/sort
 
-#HolyC
+fPrint HolyC
 hcc --install-dir=/opt/homebrew/ builtin/sort.HC > /dev/null 2>&1
-t=$( { time (./a.out;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.HolyC = $t')
+benchmark HolyC ./a.out
 rm a.out
 
-#Java
+fPrint Java
 javac builtin/sort.java
-t=$( { time (java builtin.sort;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Java = $t')
+benchmark Java java builtin.sort
 rm builtin/sort.class
 
-#Javascript
-t=$( { time (node builtin/sort.js;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.JavaScript = $t')
+fPrint JavaScript
+benchmark JavaScript node builtin/sort.js
 
-#LISP
-t=$( { time (sbcl --script builtin/sort.lisp;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.LISP = $t')
+fPrint LISP
+benchmark LISP sbcl --script builtin/sort.lisp
 
-#Lua
-t=$( { time (lua builtin/sort.lua;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Lua = $t')
+fPrint Lua
+benchmark Lua lua builtin/sort.lua
 
-#Objective-C
+fPrint "Objective-C"
 clang -O2 -fobjc-arc -framework Foundation builtin/sort.m -o sort
-t=$( { time (./sort;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '."Objective-C" = $t')
+benchmark "Objective-C" ./sort
 rm sort
 
-#Objective-C++
+fPrint "Objective-C++"
 clang -O2 -fobjc-arc -framework Foundation builtin/sort.mm -o sort
-t=$( { time (./sort;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '."Objective-C++" = $t')
+benchmark "Objective-C++" ./sort
 rm sort
 
-#Perl
-t=$( { time (perl builtin/sort.pl;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Perl = $t')
+fPrint Perl
+benchmark Perl perl builtin/sort.pl
 
-#Python
-t=$( { time (python -OO builtin/sort.py;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Python = $t')
+fPrint Python
+benchmark Python python -OO builtin/sort.py
 
-#R
-t=$( { time (rscript builtin/sort.r  > /dev/null 2>&1;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.R = $t')
+fPrint R
+benchmark R rscript builtin/sort.r
 
-#Ruby
-t=$( { time (ruby builtin/sort.rb  > /dev/null 2>&1;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Ruby = $t')
+fPrint Ruby
+benchmark Ruby ruby builtin/sort.rb
 
-#Rust
+fPrint Rust
 rustc -C opt-level=3 builtin/sort.rs
-t=$( { time (./sort;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Rust = $t')
+benchmark Rust ./sort
 rm sort
 
-#Scala
-t=$( { time (scala -opt:local builtin/sort.scala > /dev/null 2>&1;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Scala = $t')
+fPrint Scala
+benchmark Scala scala -opt:local builtin/sort.scala
 rm -rf builtin/.bsp builtin/.scala-build
 
-#SQL
+fPrint SQL
 if [[ -f "builtin/.env" ]]; then
-    t=$( { time (mysql -u root -p$(head -n 1 builtin/.env) $(sed -n '2p' builtin/.env) < builtin/sort.sql > /dev/null 2>&1;) } 2>&1)
-    results=$(echo "$results" | jq --arg t "$t" '.SQL = $t')
+    benchmark SQL mysql -u root -p$(head -n 1 builtin/.env) $(sed -n '2p' builtin/.env) < builtin/sort.sql
 fi
 
-#Swift
-t=$( { time (swift builtin/sort.swift;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Swift = $t')
+fPrint Swift
+benchmark Swift swift builtin/sort.swift
 
-#Typescript
-t=$( { time (node "builtin/sort.ts ";) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.TypeScript = $t')
+fPrint TypeScript
+benchmark TypeScript node "builtin/sort.ts "
 
-#VimScript
-t=$( { time (vim -e -s -S builtin/sort.vim -c 'q!';) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.VimScript = $t')
+fPrint VimScript
+benchmark VimScript vim -e -s -S builtin/sort.vim -c 'q!'
 
-#Visual Basic
+fPrint "Visual Basic"
 if [[ -f "builtin/sort.vbproj" ]]; then
-    t=$( { time (dotnet run -c Release --project=builtin > /dev/null 2>&1;) } 2>&1 )
-    results=$(echo "$results" | jq --arg t "$t" '."Visual Basic" = $t')
+    benchmark "Visual Basic" dotnet run -c Release --project=builtin
     rm -rf builtin/bin builtin/obj
 fi
 
-#Zig
-t=$( { time (zig run -O ReleaseFast builtin/sort.zig;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Zig = $t')
+fPrint Zig
+benchmark Zig zig run -O ReleaseFast builtin/sort.zig
 
-#Zsh
-t=$( { time (./builtin/sort.zsh;) } 2>&1 )
-results=$(echo "$results" | jq --arg t "$t" '.Zsh = $t')
+fPrint Zsh
+benchmark Zsh ./builtin/sort.zsh
 
 #print all values
 #echo "$results" | jq -r 'to_entries[] | "\(.key): \(.value)"'
