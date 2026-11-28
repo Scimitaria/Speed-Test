@@ -132,7 +132,7 @@ benchmark "Objective-C" ./sort
 rm sort
 
 fPrint "Objective-C++"
-clang -O2 -fobjc-arc -framework Foundation builtin/sort.mm -o sort
+clang++ -O2 -fobjc-arc -framework Foundation builtin/sort.mm -o sort
 benchmark "Objective-C++" ./sort
 rm sort
 
