@@ -16,16 +16,3 @@ namespace Sort
         }
     }
 }
-
-/*
-Parallel.ForEach(arr, e1 =>
-{
-    int i=0;
-    //inner foreach initialization overhead costs more than it saves at this scale
-    Parallel.ForEach(arr, e2 => { if(e1 > e2) Interlocked.Increment(ref i); });
-    lock(ret){ //for concurrent safety; kinda optional
-        while (ret[i] != 0) Interlocked.Increment(ref i);
-        ret[i] = e1;
-    }
-});
-*/
