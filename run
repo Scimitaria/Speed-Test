@@ -21,9 +21,11 @@ benchmark(){
     local total=0
     local start end elapsed t
 
+    { "$@" || :; } > /dev/null 2>&1 #warmup
+
     for _ in {1..$epochs}; do 
         start=$EPOCHREALTIME
-        "$@" >/dev/null 2>&1
+        { "$@" || :; } > /dev/null 2>&1
         end=$EPOCHREALTIME
         elapsed=$(( end - start ))
         total=$(( total + elapsed ))
@@ -35,7 +37,9 @@ benchmark(){
 fPrint "ActionScript 3"
 if [[ -f "builtin/application.xml" ]]; then
     amxmlc -optimize=true builtin/sort.as > /dev/null 2>&1
-    benchmark "ActionScript 3" adl builtin/application.xml
+    adl -nodebug builtin/application.xml -- sort > /dev/null 2>&1 &
+    benchmark "ActionScript 3" adl builtin/application.xml -- sort \&
+    { adl builtin/application.xml -- stop || :; } > /dev/null 2>&1
     rm -rf builtin/bin
     rm builtin/*.swf
 fi
