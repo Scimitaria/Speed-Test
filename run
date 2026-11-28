@@ -17,14 +17,15 @@ benchmark(){
     local lang="$1"
     shift #drops first arg
 
-    local epochs=10
+    local epochs=100
     local total=0
     local start end elapsed t
 
     { "$@" || :; } > /dev/null 2>&1 #warmup
 
-    for _ in {1..$epochs}; do 
+    for i in {1..$epochs}; do 
         start=$EPOCHREALTIME
+        fPrint "$lang, Epoch $i"
         { "$@" || :; } > /dev/null 2>&1
         end=$EPOCHREALTIME
         elapsed=$(( end - start ))
