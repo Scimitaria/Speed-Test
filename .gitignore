@@ -11,6 +11,10 @@ __pycache__/
 *.hi
 *.env
 *.swf
+*.aux
+*.log
+*.pdf
+*.fmt
 *.vbproj
 *.scpt
 application.xml

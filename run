@@ -12,20 +12,21 @@ minTime=999999
 fastest=Plankalkul
 
 fPrint(){ printf '\r\033[K%s' "$1"; }
+# flags for builtin, optimization
 
 benchmark(){
     local lang="$1"
     shift #drops first arg
 
     local epochs=100
-    local total=0
+    local total=0.0
     local start end elapsed t
 
     { "$@" || :; } > /dev/null 2>&1 #warmup
 
     for i in {1..$epochs}; do 
-        start=$EPOCHREALTIME
         fPrint "$lang, Epoch $i"
+        start=$EPOCHREALTIME
         { "$@" || :; } > /dev/null 2>&1
         end=$EPOCHREALTIME
         elapsed=$(( end - start ))
@@ -47,7 +48,7 @@ fi
 
 fPrint APL
 benchmark APL apl --noSV -f builtin/sort.apl
-rm .apl.history > /dev/null 2>&1
+rm -f .apl.history
 
 fPrint AppleScript
 osacompile -o sort.scpt builtin/sort.applescript
@@ -61,17 +62,21 @@ fPrint Bash
 benchmark Bash ./builtin/sort.bash
 
 fPrint C
-gcc -O2 -DNDEBUG -flto builtin/sort.c -o sort
+gcc -O2 -DNDEBUG builtin/sort.c -o sort
 benchmark C ./sort
 rm sort
 
 fPrint "C++"
-g++ -O2 -DNDEBUG -flto builtin/sort.cpp -o sort
+g++ -O2 -DNDEBUG builtin/sort.cpp -o sort
 benchmark "C++" ./sort
 rm sort
 
 fPrint "C#"
-dotnet publish builtin/sort.cs -c Release -p:PublishSingleFile=true -p:TieredPGO=true -p:PublishReadyToRun=true -p:PublishAot=true > /dev/null 2>&1
+dotnet publish builtin/sort.cs \
+    -c Release -p:PublishSingleFile=true \
+    -p:TieredPGO=true -p:PublishAot=true \
+    -p:PublishReadyToRun=true \
+    > /dev/null 2>&1
 benchmark "C#" ./builtin/artifacts/sort/sort
 rm -rf ./builtin/artifacts
 
@@ -120,6 +125,13 @@ rm builtin/sort.class
 fPrint JavaScript
 benchmark JavaScript node builtin/sort.js
 
+fPrint LaTeX
+# faster without
+# { lualatex -interaction=nonstopmode -ini -jobname="sort" "&lualatex" mylatexformat.ltx builtin/sort.tex || :; } > /dev/null 2>&1
+# benchmark LaTeX lualatex --draftmode -interaction=nonstopmode -fmt sort -output-directory=. builtin/sort.tex
+benchmark LaTeX lualatex --draftmode -interaction=nonstopmode -output-directory=. builtin/sort.tex
+rm -f sort.aux sort.pdf sort.log sort.fmt
+
 fPrint LISP
 benchmark LISP sbcl --script builtin/sort.lisp
 
@@ -154,9 +166,10 @@ benchmark Rust ./sort
 rm sort
 
 fPrint Scala
-scala-cli compile builtin/sort.scala --native-mode release-full > /dev/null 2>&1
-benchmark Scala scala-cli run builtin/ --main-class main > /dev/null 2>&1
-rm -rf builtin/.bsp builtin/.scala-build
+scala-cli package builtin/sort.scala --power --native --native-mode release-full -o sort > /dev/null 2>&1
+benchmark Scala ./sort > /dev/null 2>&1
+rm -rf builtin/.scala-build
+rm sort
 
 fPrint SQL
 if [[ -f "builtin/.env" ]]; then
@@ -176,7 +189,11 @@ benchmark VimScript vim -e -s -S builtin/sort.vim -c 'q!'
 
 fPrint "Visual Basic"
 if [[ -f "builtin/sort.vbproj" ]]; then
-    dotnet publish builtin/sort.vbproj -c Release -p:PublishSingleFile=true -p:TieredPGO=true -p:PublishReadyToRun=true -p:PublishAot=true > /dev/null 2>&1
+    dotnet publish builtin/sort.vbproj \
+        -c Release -p:PublishSingleFile=true \
+        -p:TieredPGO=true -p:PublishAot=true \
+        -p:PublishReadyToRun=true \
+        > /dev/null 2>&1
     benchmark "Visual Basic" ./sort
     rm sort
     rm -rf builtin/bin builtin/obj sort.dSYM
@@ -197,5 +214,3 @@ fPrint ""
 
 #print all values, fastest to slowest
 echo "$results" | jq -r 'to_entries | sort_by(.value, .key)[] | "\(.key): \(.value)"'
-
-#builtin, verbose
